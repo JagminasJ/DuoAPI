@@ -8,6 +8,8 @@ import {
 } from "@/lib/constants";
 import { getAccountsWithUsers } from "@/lib/dashboard";
 
+export const dynamic = "force-dynamic";
+
 export default async function AccountsPage() {
   const accounts = await getAccountsWithUsers();
 

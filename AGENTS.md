@@ -11,6 +11,7 @@ This repository (`DuoAPI`) is a Next.js + Prisma application for monitoring and 
 - Generate Prisma client: `npm run prisma:generate`
 - Push local schema: `npm run db:push`
 - Seed local data: `npm run db:seed`
+- Bootstrap only the admin account: `npm run db:bootstrap-admin`
 
 ## Local development
 
@@ -23,6 +24,12 @@ Default local configuration uses `DUO_SYNC_MODE="mock"` with a seeded local admi
 - email: `admin@example.com`
 - password: `password123`
 
+Production-style environments can create the internal bootstrap admin with:
+
+- `BOOTSTRAP_ADMIN_EMAIL`
+- `BOOTSTRAP_ADMIN_PASSWORD`
+- `BOOTSTRAP_ADMIN_NAME`
+
 ## Quality checks
 
 - Lint: `npm run lint`
@@ -33,8 +40,8 @@ Default local configuration uses `DUO_SYNC_MODE="mock"` with a seeded local admi
 
 ## Database
 
-- Local development uses SQLite via `DATABASE_URL="file:./prisma/dev.db"`.
-- Northflank deployment should use managed PostgreSQL and provide the production `DATABASE_URL` via secrets.
+- Local and production environments use PostgreSQL via `DATABASE_URL`.
+- Northflank deployment should use the managed PostgreSQL addon credentials and provide `DATABASE_URL` via runtime environment or project secrets.
 
 ## Auth
 

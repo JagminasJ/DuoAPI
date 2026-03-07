@@ -9,6 +9,8 @@ import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { REMEDIATION_TYPE } from "@/lib/constants";
 import { getExceptions } from "@/lib/dashboard";
 
+export const dynamic = "force-dynamic";
+
 export default async function ExceptionsPage({
   searchParams,
 }: {

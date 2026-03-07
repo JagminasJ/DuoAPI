@@ -2,6 +2,8 @@
 
 Internal dashboard for monitoring and remediating Duo user status across a master tenant and child accounts.
 
+This application uses PostgreSQL via `DATABASE_URL` for both local and deployed environments.
+
 ## Quick start
 
 1. `cp .env.example .env`

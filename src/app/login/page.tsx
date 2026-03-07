@@ -5,6 +5,8 @@ import { LoginForm } from "@/components/dashboard/login-form";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { env } from "@/lib/env";
 
+export const dynamic = "force-dynamic";
+
 export default async function LoginPage() {
   const session = await auth();
   if (session?.user) {

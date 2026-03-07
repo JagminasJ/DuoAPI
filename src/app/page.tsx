@@ -6,6 +6,8 @@ import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { getExceptions, getOverviewStats, getSyncRuns } from "@/lib/dashboard";
 import { formatDateTime } from "@/lib/utils";
 
+export const dynamic = "force-dynamic";
+
 export default async function Home() {
   const [stats, exceptions, runs] = await Promise.all([
     getOverviewStats(),

@@ -5,6 +5,8 @@ import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { getAuditLog } from "@/lib/dashboard";
 import { formatDateTime } from "@/lib/utils";
 
+export const dynamic = "force-dynamic";
+
 export default async function AuditPage() {
   const audit = await getAuditLog();
 
