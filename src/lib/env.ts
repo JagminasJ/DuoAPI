@@ -1,0 +1,43 @@
+type RequiredKey = "DATABASE_URL" | "AUTH_SECRET";
+
+function getEnv(name: string): string | undefined {
+  const value = process.env[name];
+  return value && value.trim().length > 0 ? value : undefined;
+}
+
+function requireEnv(name: RequiredKey): string {
+  const value = getEnv(name);
+  if (!value) {
+    throw new Error(`Missing required environment variable: ${name}`);
+  }
+
+  return value;
+}
+
+export const env = {
+  databaseUrl: requireEnv("DATABASE_URL"),
+  authSecret: requireEnv("AUTH_SECRET"),
+  appUrl: getEnv("APP_URL") ?? "http://localhost:3000",
+  appTimezone: getEnv("APP_TIMEZONE") ?? "America/Chicago",
+  nodeEnv: getEnv("NODE_ENV") ?? "development",
+  allowDevAuth: getEnv("ALLOW_DEV_AUTH") === "true",
+  internalEmailDomains: (getEnv("INTERNAL_EMAIL_DOMAINS") ?? "example.com")
+    .split(",")
+    .map((item) => item.trim().toLowerCase())
+    .filter(Boolean),
+  duoSyncMode: getEnv("DUO_SYNC_MODE") ?? "mock",
+  duoParentIkey: getEnv("DUO_PARENT_IKEY"),
+  duoParentSkey: getEnv("DUO_PARENT_SKEY"),
+  duoParentApiHost: getEnv("DUO_PARENT_API_HOST"),
+  entraClientId: getEnv("AUTH_MICROSOFT_ENTRA_ID_ID"),
+  entraClientSecret: getEnv("AUTH_MICROSOFT_ENTRA_ID_SECRET"),
+  entraIssuer: getEnv("AUTH_MICROSOFT_ENTRA_ID_ISSUER"),
+};
+
+if (
+  env.nodeEnv === "production" &&
+  env.allowDevAuth &&
+  process.env.NEXT_PHASE !== "phase-production-build"
+) {
+  throw new Error("ALLOW_DEV_AUTH must be disabled in production.");
+}
