@@ -1,0 +1,178 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Account {
+  id               String              @id @default(cuid())
+  duoAccountId     String              @unique
+  name             String
+  apiHostname      String
+  isMaster         Boolean             @default(false)
+  active           Boolean             @default(true)
+  lastDiscoveredAt DateTime?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+  groups           Group[]
+  remediationJobs  RemediationAction[]
+  runStats         SyncRunAccount[]
+  snapshots        UserStatusSnapshot[]
+  users            User[]
+}
+
+model Group {
+  id               String              @id @default(cuid())
+  accountId        String
+  duoGroupId       String
+  name             String
+  status           String
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+  account          Account             @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  remediationJobs  RemediationAction[]
+  userStatuses     UserGroupStatus[]
+
+  @@unique([accountId, duoGroupId])
+  @@index([accountId, status])
+}
+
+model User {
+  id               String              @id @default(cuid())
+  accountId        String
+  duoUserId        String
+  username         String
+  email            String?
+  realname         String?
+  rawUserStatus    String
+  effectiveStatus  String
+  statusSource     String
+  statusReason     String?
+  directorySource  String?
+  lastSeenAt       DateTime?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+  account          Account             @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  remediationJobs  RemediationAction[]
+  snapshots        UserStatusSnapshot[]
+  groupStatuses    UserGroupStatus[]
+
+  @@unique([accountId, duoUserId])
+  @@index([accountId, effectiveStatus])
+  @@index([username])
+}
+
+model UserGroupStatus {
+  id          String   @id @default(cuid())
+  userId      String
+  groupId     String
+  groupStatus String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+  group       Group    @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, groupId])
+  @@index([groupId, groupStatus])
+}
+
+model SyncRun {
+  id                String            @id @default(cuid())
+  triggerType       String
+  status            String
+  requestedByUserId String?
+  startedAt         DateTime?
+  finishedAt        DateTime?
+  errorSummary      String?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+  accountStats      SyncRunAccount[]
+  snapshots         UserStatusSnapshot[]
+}
+
+model SyncRunAccount {
+  id               String    @id @default(cuid())
+  syncRunId        String
+  accountId        String
+  status           String
+  totalUsers       Int       @default(0)
+  activeUsers      Int       @default(0)
+  bypassUsers      Int       @default(0)
+  disabledUsers    Int       @default(0)
+  groupBypassUsers Int       @default(0)
+  groupDisabledUsers Int     @default(0)
+  errorSummary     String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  account          Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  syncRun          SyncRun   @relation(fields: [syncRunId], references: [id], onDelete: Cascade)
+
+  @@unique([syncRunId, accountId])
+}
+
+model UserStatusSnapshot {
+  id              String    @id @default(cuid())
+  syncRunId       String
+  accountId       String
+  userId          String
+  rawUserStatus   String
+  effectiveStatus String
+  statusSource    String
+  statusReason    String?
+  capturedAt      DateTime  @default(now())
+  account         Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  syncRun         SyncRun   @relation(fields: [syncRunId], references: [id], onDelete: Cascade)
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([capturedAt])
+}
+
+model QueueJob {
+  id           String    @id @default(cuid())
+  jobType      String
+  status       String
+  payloadJson  String
+  attemptCount Int       @default(0)
+  runAfter     DateTime  @default(now())
+  lockedAt     DateTime?
+  lockedBy     String?
+  lastError    String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model RemediationAction {
+  id                  String    @id @default(cuid())
+  actionType          String
+  status              String
+  requestedByUserId   String
+  accountId           String
+  targetUserId        String?
+  targetGroupId       String?
+  queueJobId          String?
+  requestPayloadJson  String
+  responsePayloadJson String?
+  completedAt         DateTime?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  account             Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  targetGroup         Group?    @relation(fields: [targetGroupId], references: [id], onDelete: SetNull)
+  targetUser          User?     @relation(fields: [targetUserId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([status])
+}
+
+model AppUser {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  name         String
+  passwordHash String?
+  role         String
+  active       Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
