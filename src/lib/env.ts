@@ -1,5 +1,7 @@
 type RequiredKey = "DATABASE_URL" | "AUTH_SECRET";
 
+const isBuildPhase = process.env.NEXT_PHASE === "phase-production-build";
+
 function getEnv(name: string): string | undefined {
   const value = process.env[name];
   return value && value.trim().length > 0 ? value : undefined;
@@ -8,6 +10,10 @@ function getEnv(name: string): string | undefined {
 function requireEnv(name: RequiredKey): string {
   const value = getEnv(name);
   if (!value) {
+    if (isBuildPhase) {
+      return `BUILD_TIME_PLACEHOLDER_${name}`;
+    }
+
     throw new Error(`Missing required environment variable: ${name}`);
   }
 
@@ -37,7 +43,7 @@ export const env = {
 if (
   env.nodeEnv === "production" &&
   env.allowDevAuth &&
-  process.env.NEXT_PHASE !== "phase-production-build"
+  !isBuildPhase
 ) {
   throw new Error("ALLOW_DEV_AUTH must be disabled in production.");
 }
