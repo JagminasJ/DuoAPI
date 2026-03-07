@@ -48,3 +48,8 @@ Production-style environments can create the internal bootstrap admin with:
 - Local/dev auth is controlled by `ALLOW_DEV_AUTH`.
 - Microsoft Entra env vars are scaffolded but optional until tenant-side setup is ready.
 - Production must not enable `ALLOW_DEV_AUTH`.
+
+## Duo credentials
+
+- `DUO_PARENT_*` is the parent Accounts API credential set used for child account discovery and child-account admin calls.
+- `DUO_ADMIN_*` is the parent Admin API credential set used for master account admin reads/writes.

@@ -62,21 +62,21 @@ function buildAuthHeader(
   };
 }
 
-async function duoRequest<T>({
+async function duoRequestWithCredentials<T>({
   method,
   host,
   path,
   params,
+  ikey,
+  skey,
 }: {
   method: "GET" | "POST";
   host: string;
   path: string;
   params?: Record<string, string | number | undefined>;
+  ikey: string;
+  skey: string;
 }) {
-  if (!env.duoParentIkey || !env.duoParentSkey) {
-    throw new Error("Missing Duo parent integration credentials.");
-  }
-
   const search = new URLSearchParams();
   for (const [key, value] of Object.entries(params ?? {})) {
     if (value !== undefined) {
@@ -91,8 +91,8 @@ async function duoRequest<T>({
     host,
     path,
     search,
-    env.duoParentIkey,
-    env.duoParentSkey,
+    ikey,
+    skey,
   );
   const url = new URL(`https://${host}${path}`);
   const init: RequestInit = {
@@ -120,15 +120,80 @@ async function duoRequest<T>({
   return data;
 }
 
-async function listChildAccounts() {
-  const host = env.duoParentApiHost;
-  if (!host) {
-    throw new Error("Missing DUO_PARENT_API_HOST.");
+async function duoAccountsRequest<T>({
+  method,
+  path,
+  params,
+}: {
+  method: "GET" | "POST";
+  path: string;
+  params?: Record<string, string | number | undefined>;
+}) {
+  if (!env.duoParentIkey || !env.duoParentSkey || !env.duoParentApiHost) {
+    throw new Error("Missing Duo parent Accounts API credentials.");
   }
 
-  const result = await duoRequest<DuoListAccount[]>({
-    method: "POST",
+  return duoRequestWithCredentials<T>({
+    method,
+    host: env.duoParentApiHost,
+    path,
+    params,
+    ikey: env.duoParentIkey,
+    skey: env.duoParentSkey,
+  });
+}
+
+async function duoChildAdminRequest<T>({
+  method,
+  host,
+  path,
+  params,
+}: {
+  method: "GET" | "POST";
+  host: string;
+  path: string;
+  params?: Record<string, string | number | undefined>;
+}) {
+  if (!env.duoParentIkey || !env.duoParentSkey) {
+    throw new Error("Missing Duo parent Accounts API credentials.");
+  }
+
+  return duoRequestWithCredentials<T>({
+    method,
     host,
+    path,
+    params,
+    ikey: env.duoParentIkey,
+    skey: env.duoParentSkey,
+  });
+}
+
+async function duoAdminRequest<T>({
+  method,
+  path,
+  params,
+}: {
+  method: "GET" | "POST";
+  path: string;
+  params?: Record<string, string | number | undefined>;
+}) {
+  if (!env.duoAdminIkey || !env.duoAdminSkey || !env.duoAdminApiHost) {
+    throw new Error("Missing Duo Admin API credentials.");
+  }
+
+  return duoRequestWithCredentials<T>({
+    method,
+    host: env.duoAdminApiHost,
+    path,
+    params,
+    ikey: env.duoAdminIkey,
+    skey: env.duoAdminSkey,
+  });
+}
+
+async function listChildAccounts() {
+  const result = await duoAccountsRequest<DuoListAccount[]>({
+    method: "POST",
     path: "/accounts/v1/account/list",
   });
 
@@ -140,16 +205,27 @@ async function listUsers(host: string, accountId?: string) {
   let offset: string | undefined;
 
   while (true) {
-    const result = await duoRequest<DuoUser[]>({
-      method: "GET",
-      host,
-      path: "/admin/v1/users",
-      params: {
-        account_id: accountId,
-        limit: 100,
-        offset,
-      },
-    });
+    const request = accountId
+      ? duoChildAdminRequest<DuoUser[]>({
+          method: "GET",
+          host,
+          path: "/admin/v1/users",
+          params: {
+            account_id: accountId,
+            limit: 100,
+            offset,
+          },
+        })
+      : duoAdminRequest<DuoUser[]>({
+          method: "GET",
+          path: "/admin/v1/users",
+          params: {
+            limit: 100,
+            offset,
+          },
+        });
+
+    const result = await request;
 
     users.push(...result.response);
 
@@ -165,59 +241,100 @@ async function listUsers(host: string, accountId?: string) {
 }
 
 async function listGroups(host: string, accountId?: string) {
-  const result = await duoRequest<DuoGroup[]>({
-    method: "GET",
-    host,
-    path: "/admin/v1/groups",
-    params: { account_id: accountId },
-  });
+  const result = accountId
+    ? await duoChildAdminRequest<DuoGroup[]>({
+        method: "GET",
+        host,
+        path: "/admin/v1/groups",
+        params: { account_id: accountId },
+      })
+    : await duoAdminRequest<DuoGroup[]>({
+        method: "GET",
+        path: "/admin/v1/groups",
+      });
 
   return result.response;
 }
 
 async function listGroupUsers(host: string, groupId: string, accountId?: string) {
-  const result = await duoRequest<DuoGroupUser[]>({
-    method: "GET",
-    host,
-    path: `/admin/v2/groups/${groupId}/users`,
-    params: { account_id: accountId },
-  });
+  const result = accountId
+    ? await duoChildAdminRequest<DuoGroupUser[]>({
+        method: "GET",
+        host,
+        path: `/admin/v2/groups/${groupId}/users`,
+        params: { account_id: accountId },
+      })
+    : await duoAdminRequest<DuoGroupUser[]>({
+        method: "GET",
+        path: `/admin/v2/groups/${groupId}/users`,
+      });
 
   return result.response;
 }
 
 async function modifyUserStatus(host: string, userId: string, status: string, accountId?: string) {
-  await duoRequest({
+  if (accountId) {
+    await duoChildAdminRequest({
+      method: "POST",
+      host,
+      path: `/admin/v1/users/${userId}`,
+      params: { account_id: accountId, status },
+    });
+    return;
+  }
+
+  await duoAdminRequest({
     method: "POST",
-    host,
     path: `/admin/v1/users/${userId}`,
-    params: { account_id: accountId, status },
+    params: { status },
   });
 }
 
 async function modifyGroupStatus(host: string, groupId: string, status: string, accountId?: string) {
-  await duoRequest({
+  if (accountId) {
+    await duoChildAdminRequest({
+      method: "POST",
+      host,
+      path: `/admin/v1/groups/${groupId}`,
+      params: { account_id: accountId, status },
+    });
+    return;
+  }
+
+  await duoAdminRequest({
     method: "POST",
-    host,
     path: `/admin/v1/groups/${groupId}`,
-    params: { account_id: accountId, status },
+    params: { status },
   });
 }
 
 async function trashUserRequest(host: string, userId: string, accountId?: string) {
-  await duoRequest({
+  if (accountId) {
+    await duoChildAdminRequest({
+      method: "POST",
+      host,
+      path: "/admin/v1/users/bulk_send_to_trash",
+      params: { account_id: accountId, user_id1: userId },
+    });
+    return;
+  }
+
+  await duoAdminRequest({
     method: "POST",
-    host,
     path: "/admin/v1/users/bulk_send_to_trash",
-    params: { account_id: accountId, user_id1: userId },
+    params: { user_id1: userId },
   });
 }
 
 export function createLiveDuoProvider(): DuoProvider {
-  const host = env.duoParentApiHost;
-  if (!host) {
+  if (!env.duoParentApiHost) {
     throw new Error("Missing DUO_PARENT_API_HOST.");
   }
+  if (!env.duoAdminApiHost) {
+    throw new Error("Missing DUO_ADMIN_API_HOST.");
+  }
+
+  const adminHost = env.duoAdminApiHost;
 
   return {
     async fetchSnapshot(): Promise<DuoSyncSnapshot> {
@@ -227,7 +344,7 @@ export function createLiveDuoProvider(): DuoProvider {
         {
           duoAccountId: "master",
           name: "Master Account",
-          apiHostname: host,
+          apiHostname: adminHost,
           isMaster: true,
         },
         ...childAccounts.map((account) => ({
@@ -241,7 +358,7 @@ export function createLiveDuoProvider(): DuoProvider {
       const allGroups: DuoGroupRecord[] = [];
 
       const accountTargets = [
-        { duoAccountId: "master", apiHostname: host, accountId: undefined },
+        { duoAccountId: "master", apiHostname: adminHost, accountId: undefined },
         ...childAccounts.map((account) => ({
           duoAccountId: account.account_id,
           apiHostname: account.api_hostname,
@@ -289,17 +406,17 @@ export function createLiveDuoProvider(): DuoProvider {
 
       return { accounts, groups: allGroups, users: allUsers };
     },
-    async clearUserBypass(userId) {
-      await modifyUserStatus(host, userId, "active");
+    async clearUserBypass(userId, accountId, apiHost) {
+      await modifyUserStatus(apiHost ?? adminHost, userId, "active", accountId);
     },
-    async clearGroupBypass(groupId) {
-      await modifyGroupStatus(host, groupId, "active");
+    async clearGroupBypass(groupId, accountId, apiHost) {
+      await modifyGroupStatus(apiHost ?? adminHost, groupId, "active", accountId);
     },
-    async trashUser(userId) {
-      await trashUserRequest(host, userId);
+    async trashUser(userId, accountId, apiHost) {
+      await trashUserRequest(apiHost ?? adminHost, userId, accountId);
     },
-    async clearGroupDisabled(groupId) {
-      await modifyGroupStatus(host, groupId, "active");
+    async clearGroupDisabled(groupId, accountId, apiHost) {
+      await modifyGroupStatus(apiHost ?? adminHost, groupId, "active", accountId);
     },
   };
 }

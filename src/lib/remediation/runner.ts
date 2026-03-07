@@ -8,6 +8,7 @@ export async function runRemediation(actionId: string) {
   const action = await db.remediationAction.findUnique({
     where: { id: actionId },
     include: {
+      account: true,
       targetUser: true,
       targetGroup: true,
     },
@@ -28,7 +29,11 @@ export async function runRemediation(actionId: string) {
         if (!action.targetUser) {
           throw new Error("Missing target user.");
         }
-        await provider.clearUserBypass(action.targetUser.duoUserId);
+        await provider.clearUserBypass(
+          action.targetUser.duoUserId,
+          action.account.duoAccountId === "master" ? undefined : action.account.duoAccountId,
+          action.account.apiHostname,
+        );
         await db.user.update({
           where: { id: action.targetUser.id },
           data: {
@@ -43,14 +48,22 @@ export async function runRemediation(actionId: string) {
         if (!action.targetGroup) {
           throw new Error("Missing target group.");
         }
-        await provider.clearGroupBypass(action.targetGroup.duoGroupId);
+        await provider.clearGroupBypass(
+          action.targetGroup.duoGroupId,
+          action.account.duoAccountId === "master" ? undefined : action.account.duoAccountId,
+          action.account.apiHostname,
+        );
         await applyGroupStatus(action.targetGroup.id, USER_STATUS.ACTIVE, "Group bypass cleared");
         break;
       case REMEDIATION_TYPE.TRASH_USER:
         if (!action.targetUser) {
           throw new Error("Missing target user.");
         }
-        await provider.trashUser(action.targetUser.duoUserId);
+        await provider.trashUser(
+          action.targetUser.duoUserId,
+          action.account.duoAccountId === "master" ? undefined : action.account.duoAccountId,
+          action.account.apiHostname,
+        );
         await db.user.delete({
           where: { id: action.targetUser.id },
         });
@@ -59,7 +72,11 @@ export async function runRemediation(actionId: string) {
         if (!action.targetGroup) {
           throw new Error("Missing target group.");
         }
-        await provider.clearGroupDisabled(action.targetGroup.duoGroupId);
+        await provider.clearGroupDisabled(
+          action.targetGroup.duoGroupId,
+          action.account.duoAccountId === "master" ? undefined : action.account.duoAccountId,
+          action.account.apiHostname,
+        );
         await applyGroupStatus(action.targetGroup.id, USER_STATUS.ACTIVE, "Group disabled status cleared");
         break;
       default:

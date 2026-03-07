@@ -47,6 +47,7 @@ export async function runSync({
 }
 
 async function persistSnapshot(syncRunId: string, snapshot: DuoSyncSnapshot) {
+  const snapshotAccountIds = new Set(snapshot.accounts.map((account) => account.duoAccountId));
   const accountMap = new Map<string, string>();
   const groupMap = new Map<string, string>();
   const userMap = new Map<string, string>();
@@ -74,6 +75,14 @@ async function persistSnapshot(syncRunId: string, snapshot: DuoSyncSnapshot) {
     accountMap.set(account.duoAccountId, row.id);
   }
 
+  await db.account.deleteMany({
+    where: {
+      duoAccountId: {
+        notIn: Array.from(snapshotAccountIds),
+      },
+    },
+  });
+
   for (const group of snapshot.groups) {
     const accountId = accountMap.get(group.accountDuoId);
     if (!accountId) {
@@ -100,6 +109,21 @@ async function persistSnapshot(syncRunId: string, snapshot: DuoSyncSnapshot) {
     });
 
     groupMap.set(group.duoGroupId, row.id);
+  }
+
+  for (const [duoAccountId, accountId] of accountMap.entries()) {
+    const validGroupIds = snapshot.groups
+      .filter((group) => group.accountDuoId === duoAccountId)
+      .map((group) => group.duoGroupId);
+
+    await db.group.deleteMany({
+      where: {
+        accountId,
+        duoGroupId: {
+          notIn: validGroupIds.length > 0 ? validGroupIds : ["__none__"],
+        },
+      },
+    });
   }
 
   for (const user of snapshot.users) {
@@ -155,6 +179,21 @@ async function persistSnapshot(syncRunId: string, snapshot: DuoSyncSnapshot) {
         effectiveStatus: computed.effectiveStatus,
         statusSource: computed.statusSource,
         statusReason: computed.statusReason,
+      },
+    });
+  }
+
+  for (const [duoAccountId, accountId] of accountMap.entries()) {
+    const validUserIds = snapshot.users
+      .filter((user) => user.accountDuoId === duoAccountId)
+      .map((user) => user.duoUserId);
+
+    await db.user.deleteMany({
+      where: {
+        accountId,
+        duoUserId: {
+          notIn: validUserIds.length > 0 ? validUserIds : ["__none__"],
+        },
       },
     });
   }

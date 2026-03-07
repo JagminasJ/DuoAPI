@@ -32,8 +32,8 @@ export type DuoSyncSnapshot = {
 
 export type DuoProvider = {
   fetchSnapshot(): Promise<DuoSyncSnapshot>;
-  clearUserBypass(userId: string): Promise<void>;
-  clearGroupBypass(groupId: string): Promise<void>;
-  trashUser(userId: string): Promise<void>;
-  clearGroupDisabled(groupId: string): Promise<void>;
+  clearUserBypass(userId: string, accountId?: string, apiHost?: string): Promise<void>;
+  clearGroupBypass(groupId: string, accountId?: string, apiHost?: string): Promise<void>;
+  trashUser(userId: string, accountId?: string, apiHost?: string): Promise<void>;
+  clearGroupDisabled(groupId: string, accountId?: string, apiHost?: string): Promise<void>;
 };
