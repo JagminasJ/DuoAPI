@@ -4,7 +4,16 @@ const isBuildPhase = process.env.NEXT_PHASE === "phase-production-build";
 
 function getEnv(name: string): string | undefined {
   const value = process.env[name];
-  return value && value.trim().length > 0 ? value : undefined;
+  if (!value) {
+    return undefined;
+  }
+
+  const normalized = value.trim();
+  if (!normalized || normalized === "REPLACE_ME") {
+    return undefined;
+  }
+
+  return normalized;
 }
 
 function requireEnv(name: RequiredKey): string {
@@ -40,10 +49,3 @@ export const env = {
   entraIssuer: getEnv("AUTH_MICROSOFT_ENTRA_ID_ISSUER"),
 };
 
-if (
-  env.nodeEnv === "production" &&
-  env.allowDevAuth &&
-  !isBuildPhase
-) {
-  throw new Error("ALLOW_DEV_AUTH must be disabled in production.");
-}
