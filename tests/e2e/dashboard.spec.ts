@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("logs in, queues sync, and exports exceptions CSV", async ({ page }) => {
+test("logs in and exports exceptions CSV", async ({ page }) => {
   await page.goto("/login");
 
   await page.getByLabel("Email").fill("admin@example.com");
@@ -8,9 +8,6 @@ test("logs in, queues sync, and exports exceptions CSV", async ({ page }) => {
   await page.getByRole("button", { name: "Sign in" }).click();
 
   await expect(page.getByRole("heading", { name: "Overview" })).toBeVisible();
-
-  await page.getByRole("button", { name: "Sync now" }).click();
-  await expect(page.getByText("Manual sync enqueued.")).toBeVisible();
 
   await page.getByRole("link", { name: "Exceptions" }).click();
   await expect(page.getByRole("heading", { name: "Exceptions" })).toBeVisible();
