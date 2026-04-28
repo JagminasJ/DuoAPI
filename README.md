@@ -4,6 +4,8 @@ Internal dashboard for monitoring and remediating Duo user status across a maste
 
 This application uses PostgreSQL via `DATABASE_URL` for both local and deployed environments.
 
+The Users & Groups page shows the configured parent account groups and each synced subaccount with expandable user lists and Excel-compatible exports.
+
 ## Quick start
 
 1. `cp .env.example .env`

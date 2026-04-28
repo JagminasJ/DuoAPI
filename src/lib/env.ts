@@ -44,6 +44,7 @@ export const env = {
   duoParentIkey: getEnv("DUO_PARENT_IKEY"),
   duoParentSkey: getEnv("DUO_PARENT_SKEY"),
   duoParentApiHost: getEnv("DUO_PARENT_API_HOST"),
+  duoParentAccountName: getEnv("DUO_PARENT_ACCOUNT_NAME") ?? "Version2llc",
   duoAdminIkey: getEnv("DUO_ADMIN_IKEY"),
   duoAdminSkey: getEnv("DUO_ADMIN_SKEY"),
   duoAdminApiHost: getEnv("DUO_ADMIN_API_HOST"),
@@ -51,4 +52,3 @@ export const env = {
   entraClientSecret: getEnv("AUTH_MICROSOFT_ENTRA_ID_SECRET"),
   entraIssuer: getEnv("AUTH_MICROSOFT_ENTRA_ID_ISSUER"),
 };
-

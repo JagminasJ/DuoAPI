@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 const navItems = [
   { href: "/", label: "Overview" },
   { href: "/accounts", label: "Accounts" },
+  { href: "/users-groups", label: "Users & Groups" },
   { href: "/exceptions", label: "Exceptions" },
   { href: "/runs", label: "Sync Runs" },
   { href: "/audit", label: "Audit" },

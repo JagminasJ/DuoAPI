@@ -53,3 +53,10 @@ Production-style environments can create the internal bootstrap admin with:
 
 - `DUO_PARENT_*` is the parent Accounts API credential set used for child account discovery and child-account admin calls.
 - `DUO_ADMIN_*` is the parent Admin API credential set used for master account admin reads/writes.
+
+## Graphify project orientation
+
+- Use `graphify-out/GRAPH_REPORT.md` before broad architecture, dependency, data-flow, or cross-module exploration.
+- Prefer `graphify query`, `graphify path`, and `graphify explain` when `graphify-out/graph.json` exists.
+- After code changes, run `graphify update .` when feasible so the project-local graph stays current.
+- Do not include secrets, local env files, generated dependency directories, or parent project-container contents in Graphify runs.

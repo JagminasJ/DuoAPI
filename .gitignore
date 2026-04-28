@@ -15,6 +15,7 @@
 /test-results
 /playwright-report
 /.agent-logs
+/graphify-out/cache/
 
 # next.js
 /.next/
